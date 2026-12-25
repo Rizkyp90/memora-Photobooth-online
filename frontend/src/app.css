@@ -1,0 +1,151 @@
+@import '@fontsource-variable/nunito';
+@import '@fontsource-variable/plus-jakarta-sans';
+@import '@fontsource/caveat/500.css';
+@import '@fontsource/caveat/700.css';
+@import 'tailwindcss';
+
+/* Memora design tokens. Documented in docs/design-system.md */
+@theme {
+	--color-cream: #fff9f5;
+	--color-pink: #f8c9d8;
+	--color-blush: #ffe4ec;
+	--color-lavender: #dccbfa;
+	--color-butter: #ffe49a;
+	--color-mint: #d8ebdd;
+	--color-peach: #ffdccb;
+	--color-white: #ffffff;
+	--color-plum: #392936;
+	--color-plum-soft: #6a5a68; /* body secondary text, 6:1 on cream */
+	--color-mauve: #827783; /* captions only, large or decorative text */
+	--color-line: #f0e2e7;
+	--color-rose: #d9638b; /* focus rings and links on light surfaces */
+	--color-danger: #b3324f;
+
+	--font-display: 'Nunito Variable', 'Nunito', ui-rounded, system-ui, sans-serif;
+	--font-sans: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, sans-serif;
+	--font-hand: 'Caveat', 'Bradley Hand', cursive;
+
+	--radius-sm: 8px;
+	--radius-md: 14px;
+	--radius-lg: 22px;
+
+	--shadow-paper: 0 1px 0 rgb(57 41 54 / 0.05), 0 10px 22px -12px rgb(57 41 54 / 0.35);
+	--shadow-lift: 0 1px 0 rgb(57 41 54 / 0.05), 0 16px 28px -14px rgb(57 41 54 / 0.4);
+}
+
+@layer base {
+	html {
+		background: var(--color-cream);
+		color: var(--color-plum);
+		font-family: var(--font-sans);
+		line-height: 1.6;
+		-webkit-font-smoothing: antialiased;
+	}
+	h1,
+	h2,
+	h3 {
+		font-family: var(--font-display);
+		line-height: 1.1;
+		letter-spacing: -0.01em;
+	}
+	:focus-visible {
+		outline: 3px solid var(--color-rose);
+		outline-offset: 3px;
+		border-radius: var(--radius-sm);
+	}
+	@media (prefers-reduced-motion: reduce) {
+		* {
+			animation-duration: 0.01ms !important;
+			transition-duration: 0.01ms !important;
+		}
+	}
+}
+
+@layer components {
+	.btn {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0.5rem;
+		border-radius: var(--radius-md);
+		padding: 0.7rem 1.1rem;
+		font-weight: 700;
+		font-size: 0.95rem;
+		transition:
+			transform 0.15s ease,
+			background-color 0.15s ease;
+	}
+	.btn:active {
+		transform: translateY(1px);
+	}
+	.btn-plum {
+		background: var(--color-plum);
+		color: var(--color-cream);
+	}
+	.btn-plum:hover {
+		background: #4d3a4a;
+	}
+	.btn-ghost {
+		border: 1.5px solid var(--color-line);
+		background: var(--color-white);
+	}
+	.btn-ghost:hover {
+		background: var(--color-blush);
+	}
+	.washi {
+		background: repeating-linear-gradient(
+			135deg,
+			rgb(248 201 216 / 0.85) 0 7px,
+			rgb(255 255 255 / 0.7) 7px 14px
+		);
+	}
+}
+
+@layer components {
+	.field {
+		width: 100%;
+		border-radius: var(--radius-md);
+		border: 1.5px solid var(--color-line);
+		background: var(--color-cream);
+		padding: 0.6rem 0.75rem;
+	}
+	.label {
+		display: block;
+		margin-bottom: 0.25rem;
+		font-size: 0.85rem;
+		font-weight: 700;
+	}
+	.btn-danger {
+		border: 1.5px solid var(--color-danger);
+		color: var(--color-danger);
+		background: var(--color-white);
+	}
+	.btn-danger:hover {
+		background: var(--color-danger);
+		color: var(--color-white);
+	}
+	.btn[aria-pressed='true'] {
+		background: var(--color-pink);
+		border-color: var(--color-plum);
+	}
+	.btn-sm {
+		padding: 0.4rem 0.7rem;
+		font-size: 0.85rem;
+	}
+	.checker {
+		background-color: #fff;
+		background-image: conic-gradient(#f0e2e7 25%, transparent 0 50%, #f0e2e7 0 75%, transparent 0);
+		background-size: 16px 16px;
+	}
+}
+
+@keyframes pop-in {
+	from { transform: scale(1.6); opacity: 0; }
+	to { transform: scale(1); opacity: 1; }
+}
+@keyframes flash-out {
+	from { opacity: 0.95; }
+	to { opacity: 0; }
+}
+.pop-in { animation: pop-in 0.35s ease-out both; }
+.flash { animation: flash-out 0.45s ease-out both; }

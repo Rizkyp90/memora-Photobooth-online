@@ -1,0 +1,87 @@
+name: memora
+
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in .env}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-memora}
+      MYSQL_USER: ${MYSQL_USER:-memora}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Set MYSQL_PASSWORD in .env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/conf.d:/etc/mysql/conf.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 30s
+    networks: [internal]
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      BACKEND_PORT: ${BACKEND_PORT:-8080}
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-memora}
+      MYSQL_USER: ${MYSQL_USER:-memora}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
+      SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+      PHOTO_STORAGE_PATH: /data/photos
+      ASSET_STORAGE_PATH: /data/assets
+      PHOTO_RETENTION_HOURS: ${PHOTO_RETENTION_HOURS:-24}
+      SHARE_RETENTION_DAYS: ${SHARE_RETENTION_DAYS:-7}
+      ROOM_EXPIRATION_MINUTES: ${ROOM_EXPIRATION_MINUTES:-60}
+      MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:-10MB}
+    volumes:
+      - photo_data:/data/photos
+      - asset_data:/data/assets
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:$${BACKEND_PORT}/api/health >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    networks: [internal]
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      API_URL: ${API_URL:-http://backend:8080}
+      ORIGIN: ${APP_URL:-http://localhost:3000}
+      PORT: 3000
+      MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:-10MB}
+    ports:
+      - "${FRONTEND_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/healthz >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    networks: [internal]
+
+volumes:
+  mysql_data:
+  photo_data:
+  asset_data:
+
+networks:
+  internal:
