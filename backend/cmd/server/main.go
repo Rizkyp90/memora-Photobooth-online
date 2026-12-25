@@ -119,6 +119,12 @@ func run() error {
 	shareSvc := services.NewShareService(compositionRepo, sessionRepo, shareRepo, storage.NewLocal(cfg.PhotoStoragePath), settings)
 	roomSvc := services.NewRoomService(roomMgr, roomRepo, sessionSvc, sessionRepo, compositionRepo, shareSvc, storage.NewLocal(cfg.PhotoStoragePath))
 
+	adminRepo := repositories.NewAdminRepository(db)
+	photoStore := storage.NewLocal(cfg.PhotoStoragePath)
+	adminSvc := services.NewAdminService(adminRepo, photoStore, cfg.PhotoStoragePath, cfg.AssetStoragePath)
+	cleanupSvc := services.NewCleanupService(adminRepo, photoStore, settings, roomMgr)
+	go cleanupSvc.Start(ctx, time.Duration(settings.CleanupInterval())*time.Minute)
+
 	engine, err := router.New(cfg, &handlers.Handlers{
 		Auth:          auth,
 		Settings:      settings,
@@ -132,6 +138,8 @@ func run() error {
 		Gallery:       services.NewGalleryService(compositionRepo, shareRepo),
 		Guestbooks:    services.NewGuestbookService(guestbookRepo, compositionRepo, shareSvc),
 		Moderation:    guestbookRepo,
+		Admin:         adminSvc,
+		Cleanup:       cleanupSvc,
 		MaxUpload:     cfg.MaxUploadBytes,
 		SecureCookies: strings.HasPrefix(cfg.AppURL, "https://"),
 	})

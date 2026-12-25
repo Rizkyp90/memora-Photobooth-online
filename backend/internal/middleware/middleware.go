@@ -2,9 +2,11 @@
 package middleware
 
 import (
+	"context"
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -145,6 +147,29 @@ func RequireXHR() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		if c.GetHeader("X-Requested-With") != "memora" {
 			httpx.Fail(c, http.StatusForbidden, "csrf_invalid", "The request could not be verified. Reload the page and try again.")
+			return
+		}
+		c.Next()
+	}
+}
+
+// Maintenance blocks changes made by visitors while the site is paused. Reads
+// keep working so pages can explain what is going on, and the admin API stays
+// reachable so maintenance mode can be turned off again.
+func Maintenance(enabled func(context.Context) bool) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		switch c.Request.Method {
+		case http.MethodGet, http.MethodHead, http.MethodOptions:
+			c.Next()
+			return
+		}
+		p := c.Request.URL.Path
+		if p == "/api/health" || strings.HasPrefix(p, "/api/admin") {
+			c.Next()
+			return
+		}
+		if enabled(c.Request.Context()) {
+			httpx.Fail(c, http.StatusServiceUnavailable, "maintenance", "Memora is taking a short break for maintenance. Please try again soon.")
 			return
 		}
 		c.Next()

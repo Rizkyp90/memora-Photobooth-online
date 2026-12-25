@@ -39,11 +39,14 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
       SESSION_SECRET: ${SESSION_SECRET:?Set SESSION_SECRET in .env}
+      ADMIN_SESSION_HOURS: ${ADMIN_SESSION_HOURS:-8}
       PHOTO_STORAGE_PATH: /data/photos
       ASSET_STORAGE_PATH: /data/assets
       PHOTO_RETENTION_HOURS: ${PHOTO_RETENTION_HOURS:-24}
       SHARE_RETENTION_DAYS: ${SHARE_RETENTION_DAYS:-7}
       ROOM_EXPIRATION_MINUTES: ${ROOM_EXPIRATION_MINUTES:-60}
+      CLEANUP_INTERVAL_MINUTES: ${CLEANUP_INTERVAL_MINUTES:-60}
+      TRUSTED_PROXIES: ${TRUSTED_PROXIES:-10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}
       MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:-10MB}
     volumes:
       - photo_data:/data/photos
@@ -54,6 +57,11 @@ services:
       timeout: 5s
       retries: 6
       start_period: 20s
+    ports:
+      # Published on loopback only so the host cloudflared tunnel can reach it
+      # (be-memora.wewonderdigital.com). The frontend still talks to the backend
+      # over the internal network, so the browser never needs this port.
+      - "127.0.0.1:${BACKEND_HOST_PORT:-8080}:8080"
     networks: [internal]
 
   frontend:
@@ -66,6 +74,10 @@ services:
     environment:
       API_URL: ${API_URL:-http://backend:8080}
       ORIGIN: ${APP_URL:-http://localhost:3000}
+      # Trust the tunnel/proxy X-Forwarded-For so the backend rate limits per real
+      # client instead of per Docker gateway.
+      ADDRESS_HEADER: X-Forwarded-For
+      XFF_DEPTH: "1"
       PORT: 3000
       MAX_UPLOAD_SIZE: ${MAX_UPLOAD_SIZE:-10MB}
     ports:

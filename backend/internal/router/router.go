@@ -25,6 +25,7 @@ func New(cfg *config.Config, h *handlers.Handlers) (*gin.Engine, error) {
 	uploadBody := middleware.LimitBody(cfg.MaxUploadBytes + 1<<20)
 
 	api := r.Group("/api")
+	api.Use(middleware.Maintenance(h.Settings.MaintenanceEnabled))
 	api.GET("/health", h.Health)
 	api.GET("/public/settings", h.PublicSettings)
 	api.GET("/categories", h.Categories)
@@ -141,6 +142,16 @@ func New(cfg *config.Config, h *handlers.Handlers) (*gin.Engine, error) {
 	j.PATCH("/guestbook/messages/:messageId", h.AdminHideMessage)
 	j.DELETE("/guestbook/messages/:messageId", h.AdminDeleteMessage)
 	j.POST("/guestbook/links/:shareId/block", h.AdminBlockGuestbook)
+
+	j.GET("/rooms", h.AdminRooms)
+	j.POST("/rooms/:code/close", h.AdminCloseRoom)
+	j.GET("/gallery", h.AdminGallery)
+	j.GET("/storage", h.AdminStorage)
+	j.DELETE("/gallery/:id", h.AdminDeleteSession)
+	j.GET("/settings", h.AdminSettings)
+	j.PATCH("/settings", h.AdminUpdateSettings)
+	j.GET("/cleanup", h.AdminCleanupStatus)
+	j.POST("/cleanup/run", h.AdminRunCleanup)
 
 	up := protected.Group("", uploadBody)
 	up.POST("/backdrops", h.AdminCreateBackdrop)

@@ -19,7 +19,16 @@ export const handle: Handle = async ({ event, resolve }) => {
 			if (!SKIP.has(key.toLowerCase())) headers.set(key, value);
 		}
 		// Replace any client supplied value so rate limiting cannot be spoofed.
-		headers.set('x-forwarded-for', event.getClientAddress());
+		// Behind the Cloudflare tunnel the address comes from X-Forwarded-For
+		// (ADDRESS_HEADER); direct local calls without that header fall back to
+		// the socket address instead of failing the request.
+		let clientAddress = '';
+		try {
+			clientAddress = event.getClientAddress();
+		} catch {
+			clientAddress = '';
+		}
+		headers.set('x-forwarded-for', clientAddress);
 
 		const hasBody = event.request.method !== 'GET' && event.request.method !== 'HEAD';
 		try {

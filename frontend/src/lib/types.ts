@@ -6,18 +6,74 @@ export type PublicSettings = {
 	roomExpirationMinutes: number;
 	maxRoomCapacity: number;
 	maxUploadBytes: number;
+	allowedImageFormats: string[];
+	defaultShareVisibility: string;
 	maintenanceMode: boolean;
 };
 
 export type Category = { id: number; kind: string; slug: string; name: string };
 
+export type AdminSession = {
+	id: string; kind: 'solo' | 'group'; mode: 'strip' | 'polaroid' | 'custom'; title: string; status: string;
+	photoCount: number; photoBytes: number; hasExport: boolean; liveShares: number; roomCode: string;
+	createdAt: string; expiresAt: string; expired: boolean;
+};
+export type PopularTemplate = {
+	id: number; slug: string; title: string; mode: string; category: string; uses: number; published: boolean;
+};
 export type Overview = {
 	activeSessions: number;
+	totalSessions: number;
 	activeRooms: number;
+	totalRooms: number;
 	totalAssets: number;
 	publishedTemplates: number;
 	userStorageBytes: number;
 	assetStorageBytes: number;
+	expiredSessions: number;
+	recentSessions: AdminSession[];
+	popularTemplates: PopularTemplate[];
+	maintenanceMode: boolean;
+	cleanupLastRun: string | null;
+};
+
+export type RoomParticipant = {
+	id: string; name: string; host: boolean; online: boolean; status: string; photos: number; isMe: boolean;
+};
+export type AdminLiveRoom = {
+	code: string; sessionId: string; capacity: number; photosPerPerson: number; countdownSeconds: number;
+	status: string; locked: boolean; composed: boolean; resultReady: boolean;
+	createdAt: string; expiresAt: string; hostName: string; participants: RoomParticipant[];
+};
+export type AdminRoomRecord = {
+	code: string; status: string; capacity: number; photosPerPerson: number; countdownSeconds: number;
+	locked: boolean; sessionId: string; submissions: number; live: boolean;
+	createdAt: string; lastActivityAt: string; expiresAt: string;
+};
+export type AdminRoomsData = { live: AdminLiveRoom[]; recent: AdminRoomRecord[] };
+
+export type StorageUsage = {
+	photoFiles: number; photoBytes: number;
+	compositionFiles: number; compositionBytes: number;
+	assetFiles: number; assetBytes: number;
+};
+export type AdminGalleryData = { sessions: AdminSession[]; storage: StorageUsage };
+
+export type AdminSettings = {
+	appName: string; tagline: string;
+	photoRetentionHours: number; shareRetentionDays: number; roomExpirationMinutes: number;
+	maxRoomCapacity: number; maxUploadBytes: number;
+	allowedImageFormats: string[]; defaultShareVisibility: string;
+	maintenanceMode: boolean; cleanupIntervalMinutes: number;
+};
+
+export type CleanupReport = {
+	startedAt: string; finishedAt: string; sessions: number; files: number; rooms: number; shares: number; errors: number;
+};
+export type CleanupStatus = {
+	lastRun: string | null; lastReport: CleanupReport | null;
+	pendingSessions: number; pendingRooms: number; pendingShares: number;
+	intervalMinutes: number; retentionHours: number; shareRetentionDays: number;
 };
 
 export type AdminIdentity = { username: string; csrfToken: string; expiresAt: string };

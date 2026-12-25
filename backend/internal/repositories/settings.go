@@ -21,6 +21,26 @@ func (r *SettingsRepository) EnsureDefaults(ctx context.Context, defaults map[st
 	return nil
 }
 
+// Set writes the given keys in one transaction, creating missing ones.
+func (r *SettingsRepository) Set(ctx context.Context, values map[string]string) error {
+	if len(values) == 0 {
+		return nil
+	}
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for k, v := range values {
+		if _, err := tx.ExecContext(ctx,
+			"INSERT INTO system_settings (setting_key, setting_value) VALUES (?, ?) ON DUPLICATE KEY UPDATE setting_value = VALUES(setting_value)",
+			k, v); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
 func (r *SettingsRepository) All(ctx context.Context) (map[string]string, error) {
 	rows, err := r.db.QueryContext(ctx, "SELECT setting_key, setting_value FROM system_settings")
 	if err != nil {

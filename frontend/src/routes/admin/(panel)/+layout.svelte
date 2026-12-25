@@ -7,12 +7,12 @@
 	let { data, children } = $props();
 
 	const sections = [
-		['/admin', 'Overview'], ['/admin/categories', 'Categories'], ['/admin/backdrops', 'Backdrops'],
+		['/admin', 'Overview'], ['/admin/rooms', 'Rooms'], ['/admin/gallery', 'Gallery'],
+		['/admin/categories', 'Categories'], ['/admin/backdrops', 'Backdrops'],
 		['/admin/stickers', 'Stickers'], ['/admin/frames', 'Frames'], ['/admin/templates', 'Templates'],
-		['/admin/filters', 'Filters'], ['/admin/fonts', 'Fonts'], ['/admin/guestbooks', 'Guestbooks']
+		['/admin/filters', 'Filters'], ['/admin/fonts', 'Fonts'], ['/admin/guestbooks', 'Guestbooks'],
+		['/admin/settings', 'Settings']
 	];
-	// Sections that arrive in later phases are shown disabled so nothing looks clickable that is not.
-	const upcoming = [['Rooms', 'phase 8'], ['Gallery', 'phase 8'], ['Settings', 'phase 8']];
 	const current = (href: string) => (href === '/admin' ? page.url.pathname === href : page.url.pathname.startsWith(href));
 
 	$effect.pre(() => setCsrf(data.admin.csrfToken));
@@ -37,11 +37,6 @@
 		<nav aria-label="Admin" class="flex gap-1 overflow-x-auto px-3 pb-3 lg:block lg:space-y-0.5 lg:pb-5">
 			{#each sections as [href, name]}
 				<a {href} aria-current={current(href) ? 'page' : undefined} class="whitespace-nowrap rounded-md px-3 py-2 font-bold hover:bg-blush aria-[current=page]:bg-pink/50 lg:block">{name}</a>
-			{/each}
-			{#each upcoming as [name, phase]}
-				<span aria-disabled="true" class="flex items-center justify-between gap-3 whitespace-nowrap rounded-md px-3 py-2 text-mauve">
-					{name}<span class="hidden text-xs lg:inline">{phase}</span>
-				</span>
 			{/each}
 		</nav>
 		<div class="hidden px-5 pb-5 lg:block">

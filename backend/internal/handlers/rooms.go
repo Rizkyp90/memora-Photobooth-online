@@ -82,6 +82,15 @@ func (h *Handlers) CreateRoom(c *gin.Context) {
 	if !bindJSON(c, &in) {
 		return
 	}
+	settings, err := h.Settings.Public(c.Request.Context())
+	if err != nil {
+		httpx.Internal(c)
+		return
+	}
+	if in.Capacity > settings.MaxRoomCapacity {
+		httpx.Fail(c, http.StatusBadRequest, "invalid_request", "This site allows rooms of up to "+strconv.Itoa(settings.MaxRoomCapacity)+" people.")
+		return
+	}
 	j, err := h.Rooms.Create(c.Request.Context(), in)
 	if err != nil {
 		roomFail(c, err)

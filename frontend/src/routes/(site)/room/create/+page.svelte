@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { goto } from '$app/navigation';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import StatusMessage from '$lib/components/StatusMessage.svelte';
 	import { roomApi } from '$lib/rooms/api';
 
 	let { data } = $props();
+	const maxCapacity = untrack(() => Math.min(8, Math.max(2, data.settings?.maxRoomCapacity ?? 8)));
+	const capacityOptions = [2, 4, 8].filter((n) => n <= maxCapacity);
 	let name = $state('');
-	let capacity = $state(4);
+	let capacity = $state(capacityOptions.includes(4) ? 4 : capacityOptions[0]);
 	let per = $state(1);
 	let countdown = $state(3);
 	let busy = $state(false);
@@ -38,7 +40,7 @@
 
 		<fieldset><legend class="label">How many people</legend>
 			<div class="flex gap-2" role="radiogroup">
-				{#each [2, 4, 8] as n}<label class="cursor-pointer"><input type="radio" class="peer sr-only" name="cap" value={n} checked={capacity === n} onchange={() => (capacity = n)} /><span class={chip}>{n}</span></label>{/each}
+				{#each capacityOptions as n}<label class="cursor-pointer"><input type="radio" class="peer sr-only" name="cap" value={n} checked={capacity === n} onchange={() => (capacity = n)} /><span class={chip}>{n}</span></label>{/each}
 			</div>
 		</fieldset>
 		<fieldset><legend class="label">Photos each</legend>
@@ -53,7 +55,10 @@
 		</fieldset>
 
 		<StatusMessage {error} />
-		<button class="btn btn-plum px-8 py-3 text-base" disabled={busy}>{busy ? 'Creating' : 'Create room'}</button>
+		{#if data.settings?.maintenanceMode}
+			<p role="status" class="text-sm font-bold text-danger">Creating rooms is paused while maintenance runs. Try again later.</p>
+		{/if}
+		<button class="btn btn-plum px-8 py-3 text-base" disabled={busy || data.settings?.maintenanceMode}>{busy ? 'Creating' : 'Create room'}</button>
 		<p class="text-sm text-plum-soft">You get a room code and an invite link. {#if data.settings}The room closes after {data.settings.roomExpirationMinutes} minutes without activity.{/if}</p>
 	</form>
 </section>

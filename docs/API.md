@@ -8,7 +8,7 @@ Admin routes need the session cookie. State changing admin requests also need th
 | Method and path | Purpose |
 | --- | --- |
 | GET /api/health | Database ping. 200 or 503 |
-| GET /api/public/settings | Retention, room and upload limits |
+| GET /api/public/settings | Branding, retention, room and upload limits, accepted image formats, default link visibility and maintenance state |
 | GET /api/categories?kind= | Active categories. kind: template, backdrop, sticker, font, frame |
 | GET /api/backdrops?category=&q= | Active backdrops, each with `imageUrl` and `thumbnailUrl` |
 | GET /api/stickers?category=&q= | Active stickers. `q` matches title and tags |
@@ -55,7 +55,9 @@ The design document is JSON (`version 1`, canvas size, background and a list of 
 | GET /api/shares/:token | `{title, guestbook, caption, visibility, createdAt, expiresAt, imageUrl, previewUrl}`. 404 unknown, 410 expired or turned off, 403 private (unless the viewer holds the session cookie). Limited to 240 per minute |
 | GET /api/shares/:token/image?variant=preview or full&download=1 | The image. Storage paths are never exposed |
 
-Uploads must be PNG, JPEG or WebP (at most 6000 pixels a side and 24 megapixels). They are re-encoded as JPEG, the stored original is at most 2400 pixels on its longest side, and a 720 pixel preview is made.
+Uploads must be PNG, JPEG or WebP (at most 6000 pixels a side and 24 megapixels), and only formats that are enabled in Admin settings are accepted. They are re-encoded as JPEG, the stored original is at most 2400 pixels on its longest side, and a 720 pixel preview is made.
+
+While maintenance mode is on, every state changing request outside `/api/admin` answers 503 with code `maintenance`. Reads, the health check and the admin API keep working.
 
 ## Guestbook
 
@@ -100,7 +102,15 @@ Room status: `waiting`, `capturing`, `composing`, `completed`, `closed`, `expire
 | --- | --- |
 | POST /api/admin/login | Body `{username, password}`. Limited to 5 attempts per 15 minutes |
 | POST /api/admin/logout | Revokes the session |
-| GET /api/admin/me, GET /api/admin/overview | Identity and live counts |
+| GET /api/admin/me, GET /api/admin/overview | Identity and dashboard numbers, recent sessions, popular templates, cleanup time and maintenance state |
+| GET /api/admin/rooms | `{live: [...], recent: [...]}`. Live rooms include participants and their presence, taken from memory |
+| POST /api/admin/rooms/:code/close | Ends a live room for everyone, or marks an already ended row closed |
+| GET /api/admin/gallery?filter=all, solo, group, finished or expired | Newest 100 stored sessions with photo count, bytes, live share count, plus `storage` totals |
+| GET /api/admin/storage | Disk usage only |
+| DELETE /api/admin/gallery/:id | Deletes a session, its photos, exports and share links, and their files. Catalog assets are untouched |
+| GET, PATCH /api/admin/settings | Branding, retention in hours and days, room expiry, room capacity, upload bytes, accepted formats, default link visibility, maintenance. Every value is range checked |
+| GET /api/admin/cleanup | Last cleanup report and what the next pass would remove |
+| POST /api/admin/cleanup/run | Runs one retention pass now and returns `{sessions, files, rooms, shares, errors}` |
 | GET /api/admin/guestbook/messages?filter=all, reported or hidden | Latest 200 messages |
 | PATCH /api/admin/guestbook/messages/:messageId | Body `{hidden}`. Restoring also clears reports |
 | DELETE /api/admin/guestbook/messages/:messageId | Delete a message |

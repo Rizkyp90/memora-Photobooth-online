@@ -31,10 +31,11 @@ type Config struct {
 	PhotoStoragePath string
 	AssetStoragePath string
 
-	PhotoRetentionHours   int
-	ShareRetentionDays    int
-	RoomExpirationMinutes int
-	MaxUploadBytes        int64
+	PhotoRetentionHours    int
+	ShareRetentionDays     int
+	RoomExpirationMinutes  int
+	CleanupIntervalMinutes int
+	MaxUploadBytes         int64
 
 	TrustedProxies []string
 }
@@ -43,25 +44,26 @@ func (c *Config) IsProduction() bool { return c.AppEnv == "production" }
 
 func Load() (*Config, error) {
 	c := &Config{
-		AppEnv:                env("APP_ENV", "development"),
-		AppURL:                env("APP_URL", "http://localhost:3000"),
-		Port:                  env("BACKEND_PORT", "8080"),
-		MySQLHost:             env("MYSQL_HOST", "mysql"),
-		MySQLPort:             env("MYSQL_PORT", "3306"),
-		MySQLDatabase:         env("MYSQL_DATABASE", "memora"),
-		MySQLUser:             env("MYSQL_USER", "memora"),
-		MySQLPassword:         os.Getenv("MYSQL_PASSWORD"),
-		AdminUsername:         env("ADMIN_USERNAME", "admin"),
-		AdminPassword:         os.Getenv("ADMIN_PASSWORD"),
-		AdminPasswordHash:     os.Getenv("ADMIN_PASSWORD_HASH"),
-		SessionSecret:         os.Getenv("SESSION_SECRET"),
-		AdminSessionHours:     envInt("ADMIN_SESSION_HOURS", 8),
-		PhotoStoragePath:      env("PHOTO_STORAGE_PATH", "/data/photos"),
-		AssetStoragePath:      env("ASSET_STORAGE_PATH", "/data/assets"),
-		PhotoRetentionHours:   envInt("PHOTO_RETENTION_HOURS", 24),
-		ShareRetentionDays:    envInt("SHARE_RETENTION_DAYS", 7),
-		RoomExpirationMinutes: envInt("ROOM_EXPIRATION_MINUTES", 60),
-		TrustedProxies:        splitList(env("TRUSTED_PROXIES", "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16")),
+		AppEnv:                 env("APP_ENV", "development"),
+		AppURL:                 env("APP_URL", "http://localhost:3000"),
+		Port:                   env("BACKEND_PORT", "8080"),
+		MySQLHost:              env("MYSQL_HOST", "mysql"),
+		MySQLPort:              env("MYSQL_PORT", "3306"),
+		MySQLDatabase:          env("MYSQL_DATABASE", "memora"),
+		MySQLUser:              env("MYSQL_USER", "memora"),
+		MySQLPassword:          os.Getenv("MYSQL_PASSWORD"),
+		AdminUsername:          env("ADMIN_USERNAME", "admin"),
+		AdminPassword:          os.Getenv("ADMIN_PASSWORD"),
+		AdminPasswordHash:      os.Getenv("ADMIN_PASSWORD_HASH"),
+		SessionSecret:          os.Getenv("SESSION_SECRET"),
+		AdminSessionHours:      envInt("ADMIN_SESSION_HOURS", 8),
+		PhotoStoragePath:       env("PHOTO_STORAGE_PATH", "/data/photos"),
+		AssetStoragePath:       env("ASSET_STORAGE_PATH", "/data/assets"),
+		PhotoRetentionHours:    envInt("PHOTO_RETENTION_HOURS", 24),
+		ShareRetentionDays:     envInt("SHARE_RETENTION_DAYS", 7),
+		RoomExpirationMinutes:  envInt("ROOM_EXPIRATION_MINUTES", 60),
+		CleanupIntervalMinutes: envInt("CLEANUP_INTERVAL_MINUTES", 60),
+		TrustedProxies:         splitList(env("TRUSTED_PROXIES", "10.0.0.0/8,172.16.0.0/12,192.168.0.0/16")),
 	}
 
 	maxUpload, err := parseSize(env("MAX_UPLOAD_SIZE", "10MB"))

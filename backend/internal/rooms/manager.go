@@ -808,3 +808,81 @@ func (m *Manager) Info(code string) (sessionID string, status Status, per int, e
 	}
 	return r.SessionID, r.Status, r.PerPerson, nil
 }
+
+// AdminRoom is one live room as the admin dashboard sees it. Names come from
+// memory and live only as long as the room, like everywhere else.
+type AdminRoom struct {
+	Code            string            `json:"code"`
+	SessionID       string            `json:"sessionId"`
+	Capacity        int               `json:"capacity"`
+	PhotosPerPerson int               `json:"photosPerPerson"`
+	CountdownSecs   int               `json:"countdownSeconds"`
+	Status          Status            `json:"status"`
+	Locked          bool              `json:"locked"`
+	Composed        bool              `json:"composed"`
+	ResultReady     bool              `json:"resultReady"`
+	CreatedAt       time.Time         `json:"createdAt"`
+	ExpiresAt       time.Time         `json:"expiresAt"`
+	HostName        string            `json:"hostName"`
+	Participants    []ParticipantView `json:"participants"`
+}
+
+// AdminList returns every room that still has live state, newest first. Rooms
+// that ended are shown by the recent room list instead.
+func (m *Manager) AdminList() []AdminRoom {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make([]AdminRoom, 0, len(m.rooms))
+	for _, r := range m.rooms {
+		if !r.active() {
+			continue
+		}
+		snap := r.snapshot("")
+		a := AdminRoom{Code: snap.Code, SessionID: r.SessionID, Capacity: snap.Capacity, PhotosPerPerson: snap.PhotosPerPerson,
+			CountdownSecs: snap.CountdownSecs, Status: snap.Status, Locked: snap.Locked, Composed: snap.Composed,
+			ResultReady: snap.ResultReady, CreatedAt: r.CreatedAt, ExpiresAt: r.ExpiresAt, Participants: snap.Participants}
+		for _, p := range r.Participants {
+			if p.Host {
+				a.HostName = p.Name
+			}
+		}
+		out = append(out, a)
+	}
+	for i := 1; i < len(out); i++ {
+		for j := i; j > 0 && out[j].CreatedAt.After(out[j-1].CreatedAt); j-- {
+			out[j], out[j-1] = out[j-1], out[j]
+		}
+	}
+	return out
+}
+
+// AdminClose ends a room regardless of who hosts it. Participants are told it closed.
+func (m *Manager) AdminClose(code string) error {
+	m.mu.Lock()
+	r, ok := m.rooms[code]
+	if !ok {
+		m.mu.Unlock()
+		return apperr.ErrNotFound
+	}
+	if !r.active() {
+		m.mu.Unlock()
+		return nil
+	}
+	rec := m.endLocked(r, Closed, "closed")
+	m.mu.Unlock()
+	m.save(rec)
+	return nil
+}
+
+// Codes lists the rooms that still have live state, for the cleanup job.
+func (m *Manager) Codes() []string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	out := make([]string, 0, len(m.rooms))
+	for code, r := range m.rooms {
+		if r.active() {
+			out = append(out, code)
+		}
+	}
+	return out
+}

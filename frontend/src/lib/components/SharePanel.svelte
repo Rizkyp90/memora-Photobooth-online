@@ -30,6 +30,10 @@
 	const fmt = (d: string) => new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(d));
 
 	onMount(async () => {
+		const preferred = fetch('/api/public/settings')
+			.then((res) => (res.ok ? res.json() : null))
+			.then((body) => (body?.data?.defaultShareVisibility === 'private' ? 'private' : 'public') as 'public' | 'private')
+			.catch(() => 'public' as const);
 		const r = await studioApi.listShares(sessionId);
 		if (!r.ok) { error = r.message; return; }
 		const live = r.data.find((s) => s.active);
@@ -39,6 +43,8 @@
 			visibility = live.visibility;
 			const known = recallShare(sessionId);
 			token = known && known.shareId === live.id ? known.token : null;
+		} else {
+			visibility = await preferred;
 		}
 		checked = true;
 	});

@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"time"
 
 	"memora/backend/internal/apperr"
@@ -163,6 +164,17 @@ func (s *SessionService) Select(ctx context.Context, sess models.PhotoSession, i
 func (s *SessionService) AddPhoto(ctx context.Context, sess models.PhotoSession, slot int, data []byte) (models.Photo, error) {
 	if slot < 0 || slot >= sess.PhotoCount {
 		return models.Photo{}, apperr.Invalid(fmt.Sprintf("This session has %d photo slots.", sess.PhotoCount))
+	}
+	settings, err := s.settings.Public(ctx)
+	if err != nil {
+		return models.Photo{}, err
+	}
+	head := data
+	if len(head) > 512 {
+		head = head[:512]
+	}
+	if !allowsImage(settings.AllowedImageFormats, http.DetectContentType(head)) {
+		return models.Photo{}, apperr.Invalid("That image format is turned off. Use JPEG, PNG or WebP.")
 	}
 	proc, err := processPhoto(data)
 	if err != nil {

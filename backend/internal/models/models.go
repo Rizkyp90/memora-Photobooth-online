@@ -11,21 +11,14 @@ type Category struct {
 }
 
 type PublicSettings struct {
-	AppName               string `json:"appName"`
-	Tagline               string `json:"tagline"`
-	PhotoRetentionHours   int    `json:"photoRetentionHours"`
-	ShareRetentionDays    int    `json:"shareRetentionDays"`
-	RoomExpirationMinutes int    `json:"roomExpirationMinutes"`
-	MaxRoomCapacity       int    `json:"maxRoomCapacity"`
-	MaxUploadBytes        int64  `json:"maxUploadBytes"`
-	MaintenanceMode       bool   `json:"maintenanceMode"`
-}
-
-type Overview struct {
-	ActiveSessions     int64 `json:"activeSessions"`
-	ActiveRooms        int64 `json:"activeRooms"`
-	TotalAssets        int64 `json:"totalAssets"`
-	PublishedTemplates int64 `json:"publishedTemplates"`
-	UserStorageBytes   int64 `json:"userStorageBytes"`
-	AssetStorageBytes  int64 `json:"assetStorageBytes"`
+	AppName                string   `json:"appName"`
+	Tagline                string   `json:"tagline"`
+	PhotoRetentionHours    int      `json:"photoRetentionHours"`
+	ShareRetentionDays     int      `json:"shareRetentionDays"`
+	RoomExpirationMinutes  int      `json:"roomExpirationMinutes"`
+	MaxRoomCapacity        int      `json:"maxRoomCapacity"`
+	MaxUploadBytes         int64    `json:"maxUploadBytes"`
+	AllowedImageFormats    []string `json:"allowedImageFormats"`
+	DefaultShareVisibility string   `json:"defaultShareVisibility"`
+	MaintenanceMode        bool     `json:"maintenanceMode"`
 }

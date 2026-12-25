@@ -28,6 +28,8 @@ type Handlers struct {
 	Gallery       *services.GalleryService
 	Guestbooks    *services.GuestbookService
 	Moderation    *repositories.GuestbookRepository
+	Admin         *services.AdminService
+	Cleanup       *services.CleanupService
 	MaxUpload     int64
 	SecureCookies bool
 }
@@ -99,12 +101,29 @@ func (h *Handlers) AdminMe(c *gin.Context) {
 }
 
 func (h *Handlers) AdminOverview(c *gin.Context) {
-	o, err := h.Catalog.Overview(c.Request.Context())
+	ctx := c.Request.Context()
+	o, err := h.Catalog.Overview(ctx)
 	if err != nil {
 		slog.Error("load overview", "error", err)
 		httpx.Internal(c)
 		return
 	}
+	if o.RecentSessions, err = h.Admin.Sessions(ctx, "all", 5); err != nil {
+		slog.Error("load recent sessions", "error", err)
+		httpx.Internal(c)
+		return
+	}
+	if o.PopularTemplates, err = h.Admin.PopularTemplates(ctx, 5); err != nil {
+		slog.Error("load popular templates", "error", err)
+		httpx.Internal(c)
+		return
+	}
+	o.MaintenanceMode = h.Settings.MaintenanceEnabled(ctx)
+	lastRun, _, err := h.Settings.LastCleanup(ctx)
+	if err != nil {
+		slog.Warn("cleanup state not readable", "error", err)
+	}
+	o.CleanupLastRun = lastRun
 	httpx.OK(c, o)
 }
 
